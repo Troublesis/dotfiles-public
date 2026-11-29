@@ -171,7 +171,7 @@ age at `chezmoi apply` (no `age` binary, no password-manager CLI, nothing to unl
 - **New machine:** restore the key (`mkdir -p ~/.config/chezmoi && bw get notes chezmoi/age-key > ~/.config/chezmoi/key.txt && chmod 600 ~/.config/chezmoi/key.txt`),
   then run the bootstrap (or `chezmoi init && chezmoi apply`).
 - **No key (fallback):** the apply still succeeds; encrypted targets are skipped and `~/.zsh_secrets` stays a commented placeholder.
-- **Add/change a secret:** `es`, edit, save (re-encrypts). **Hermes** reads the same file via `~/.local/bin/zsh-secrets-env`
+- **Add/change a shared secret:** `es`, edit, save (re-encrypts). **Machine-specific secret:** `esl` edits `~/.zsh_secrets.local` (plain 0600, never synced; overrides the shared value on that machine). **Hermes** reads the same file via `~/.local/bin/zsh-secrets-env`
   (`secrets.command` in `~/.hermes/config.yaml`); restart Hermes to pick up changes.
 - Rules for contributors: [`AGENTS.md`](AGENTS.md).
 

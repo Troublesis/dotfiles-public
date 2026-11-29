@@ -10,6 +10,7 @@ skip_global_compinit=1
 
 # Load local shell secrets for all zsh shells, including non-interactive ones.
 [[ -f "$HOME/.zsh_secrets" ]] && source "$HOME/.zsh_secrets"
+[[ -f "$HOME/.zsh_secrets.local" ]] && source "$HOME/.zsh_secrets.local"   # per-machine, never synced
 
 # Let tools like thefuck detect the current shell without macOS process probing.
 export TF_SHELL="zsh"

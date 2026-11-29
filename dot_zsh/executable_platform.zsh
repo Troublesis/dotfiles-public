@@ -62,5 +62,6 @@ load_moshi_webhook_token() {
     [[ -f "${HOME}/.zsh_secrets" ]] || return 1
 
     source "${HOME}/.zsh_secrets"
+    [[ -f "${HOME}/.zsh_secrets.local" ]] && source "${HOME}/.zsh_secrets.local"
     [[ -n "${MOSHI_WEBHOOK_TOKEN:-}" ]]
 }

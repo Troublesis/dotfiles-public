@@ -29,7 +29,7 @@ fi
 #   2. Core autoloads             — compinit, add-zsh-hook, etc.
 #   3. TERM ghostty fallback      — before any tool reads $TERM
 #   4. platform.zsh               — helpers (append_path_if_dir, is_macos, ...)
-#   5. ~/.zsh_secrets             — MUST precede ai.zsh (CODEX_APIKEY expansion)
+#   5. ~/.zsh_secrets (+ .local)  — MUST precede ai.zsh (CODEX_APIKEY expansion)
 #   6. Interactive PATH           — single existence-checked append
 #   7. Homebrew fpath             — before compinit
 #   8. compinit                   — cached; full rebuild once per 24h
@@ -103,6 +103,7 @@ source ~/.zsh/platform.zsh
 
 # --- Secrets (MUST precede ai.zsh so CODEX_APIKEY/tokens resolve) ---
 [[ -f "$HOME/.zsh_secrets" ]] && source "$HOME/.zsh_secrets"
+[[ -f "$HOME/.zsh_secrets.local" ]] && source "$HOME/.zsh_secrets.local"   # per-machine, never synced
 
 # --- Interactive PATH (single source of truth, existence-checked & deduped) ---
 # Requires platform.zsh (append_path_if_dir). OS-specific PATH stays in os.zsh.

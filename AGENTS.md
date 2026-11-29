@@ -11,8 +11,10 @@ and without any password-manager CLI. Missing secrets are skipped; they never fa
    Private key: `~/.config/chezmoi/key.txt` (chmod 600). The public recipient is derived from the key file's own
    comment line at `chezmoi init` time. The key is backed up in a password-manager secure note named `chezmoi/age-key`.
    **Run `chezmoi init` after restoring the key** so the recipient lands in the config.
-3. **One secrets file:** `~/.zsh_secrets` (`export NAME='value'`) holds every env var. Shells source it; Hermes reads it
-   through `~/.local/bin/zsh-secrets-env` (`secrets.command` in `~/.hermes/config.yaml`). Do not add a second place.
+3. **Two secrets files:** `~/.zsh_secrets` (shared, age-encrypted, synced) holds env vars every machine needs. `~/.zsh_secrets.local`
+   (plain 0600, NEVER managed or synced by chezmoi; edit with `esl`) holds this machine's own secrets and overrides the shared file.
+   Shells source both (shared first); Hermes reads both through `~/.local/bin/zsh-secrets-env` (`secrets.command` in `~/.hermes/config.yaml`).
+   Never add `.zsh_secrets.local` to chezmoi or a template.
 4. **Edit with `es`** (= `chezmoi edit --apply`): it decrypts, opens the editor, re-encrypts, and rewrites the live file.
    Editing `~/.zsh_secrets` in place does NOT update the encrypted copy (the next apply would revert it).
 5. **Source file names (overlay):** `encrypted_private_dot_zsh_secrets.age` (always mirrors the repo);

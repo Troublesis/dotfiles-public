@@ -7,6 +7,7 @@ export PATH="$HOME/.local/bin:$PATH"
 
 # --- Secrets (same ~/.zsh_secrets zsh uses; shell syntax) ---------------------
 [ -f ~/.zsh_secrets ] && . ~/.zsh_secrets
+[ -f ~/.zsh_secrets.local ] && . ~/.zsh_secrets.local   # per-machine, never synced
 
 # --- chezmoi -----------------------------------------------------------------
 alias cz='chezmoi'

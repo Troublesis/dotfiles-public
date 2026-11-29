@@ -106,7 +106,17 @@ alias ek="_edit ~/.zsh/bindkey.zsh"         # Edit bindkey.zsh
 alias eai="_edit ~/.zsh/ai.zsh"             # Edit ai.zsh
 alias eplatform="_edit ~/.zsh/platform.zsh" # Edit platform helpers
 alias ec="_edit ~/.zsh/common.zsh"
-alias es="_edit ~/.zsh_secrets"
+alias es="_edit ~/.zsh_secrets"             # shared secrets (age-encrypted via chezmoi, synced)
+# esl = edit secret local: per-machine secrets, NOT managed/synced by chezmoi (plain 0600 file).
+# Loaded right after ~/.zsh_secrets, so a value here overrides the shared one on this machine only.
+esl() {
+  local f="$HOME/.zsh_secrets.local"
+  if [[ ! -e "$f" ]]; then
+    ( umask 077; printf '%s\n' '# ~/.zsh_secrets.local - THIS machine only (not synced, not encrypted by chezmoi).' '# Same format as ~/.zsh_secrets: export NAME='"'"'value'"'"'. Overrides the shared file.' > "$f" )
+  fi
+  chmod 600 "$f" 2>/dev/null
+  ${=EDITOR:-vi} "$f"   # ${=...} word-splits an EDITOR such as "code -w"
+}
 
 # --- Chezmoi Templates (chezmoi edit preferred, vi fallback) ---
 alias eosi="_edit ~/.zsh/os.zsh"            # Edit OS-specific config
