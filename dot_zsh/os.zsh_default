@@ -1,5 +1,0 @@
-#!/bin/zsh
-# Default OS settings (fallback)
-
-alias fs="stat -c \"%s bytes\""  # 显示文件大小(字节)
-export YAZI_FILE_ONE="$(first_command_path file || printf '/usr/bin/file')"

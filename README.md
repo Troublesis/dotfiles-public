@@ -2,7 +2,7 @@
 
 Shell, terminal and tool configuration managed with [chezmoi](https://www.chezmoi.io):
 **zsh · bash · PowerShell · cmd · tmux · starship · yazi · herdr · ghostty · kitty · alacritty ·
-helix · nvim · btop · fish**, plus idempotent installers for macOS, Linux, a NAS and Windows.
+nvim · btop**, plus idempotent installers for macOS, Linux, a NAS and Windows.
 
 This repo contains **no secrets and no personal data** — that is enforced, not just promised
 (see [Leak gate](#leak-gate)). Anything private (SSH keys, tokens, hostnames, work identity) lives
@@ -114,7 +114,7 @@ workflow, never bypass the gate (`SKIP_GATE=1`) to push.
 | Path | What |
 |---|---|
 | `dot_config/<tool>/` | per-tool config (`starship`, `yazi`, `herdr`, `nvim`, …) |
-| `private_dot_tmux.conf.tmpl`, `dot_tmux/` | tmux config + OS/host-class fragments |
+| `private_dot_tmux.conf.tmpl` | tmux config (OS/host-class overrides inlined as template branches) |
 | `dot_zsh/`, `executable_dot_zshrc`, `dot_bashrc` | shell setup and generic aliases |
 | `run_once_*`, `run_onchange_*` | package/tool installers per OS |
 | `.chezmoiscripts/` | git-hook setup and the optional private-overlay hook |

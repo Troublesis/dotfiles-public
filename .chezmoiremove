@@ -4,3 +4,10 @@
 .codex/prompts/git-rollback.md
 .codex/prompts/git-worktree.md
 .codex/prompts/workflow.md
+
+# Retired 2026-11-30: merged into os.zsh/host.zsh/tmux.conf templates, or tools no longer used
+.zsh/git.zsh
+.zsh/prompt.zsh
+.config/fish/config.fish
+.config/helix/config.toml
+.config/tmuxinator/tmuxinator.zsh

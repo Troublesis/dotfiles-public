@@ -131,28 +131,74 @@ set -g @scroll-speed-num-lines-per-scroll 1
 # 9. OS-specific overrides  (chezmoi inlined)
 # -----------------------------------------------------------------------------
 {{ if eq .chezmoi.os "darwin" -}}
-{{ include "dot_tmux/os.conf_darwin" }}
+# OS: Darwin (macOS)
+# Sourced by private_dot_tmux.conf.tmpl when .chezmoi.os == "darwin".
+
+set-option -g default-shell /bin/zsh
+
+# Ghostty is the primary terminal on macOS hosts.
+set-option -a terminal-features 'xterm-ghostty:RGB'
+
+# tmux-yank auto-detects pbcopy (+ reattach-to-user-namespace if installed)
+# for direct-attach copy. No @override_copy_command needed.
 {{- else if eq .chezmoi.os "linux" -}}
-{{ include "dot_tmux/os.conf_linux" }}
+# OS: Linux
+# Sourced by private_dot_tmux.conf.tmpl when .chezmoi.os == "linux".
+# host.conf_* fragments may override default-shell (e.g. NAS uses /usr/local/bin/zsh).
+
+# Guarded: tmux hard-errors ("not a suitable shell") if the path is missing
+# (e.g. Entware-only zsh on the NAS, where host.conf_nas sets the real path).
+if-shell '[ -x /bin/zsh ]' 'set-option -g default-shell /bin/zsh'
+
+# tmux-yank auto-detects wl-copy (Wayland) -> xsel -> xclip in that order
+# for direct-attach copy. OSC52 (set-clipboard on) handles SSH sessions.
 {{- else if eq .chezmoi.os "windows" -}}
-{{ include "dot_tmux/os.conf_windows" }}
+# OS: Windows
+# Sourced by private_dot_tmux.conf.tmpl when .chezmoi.os == "windows".
+# psmux reads ~/.tmux.conf natively — same config as tmux on other platforms.
+
+# PowerShell 7 (pwsh) if installed, else Windows PowerShell 5.1.
+# psmux spawns default-shell on every new pane; a missing binary hard-fails
+# the server (CreateProcessW os error 2). Detect at config load so the same
+# ~/.tmux.conf works before and after `winget install Microsoft.PowerShell`.
+#
+# psmux evaluates if-shell conditions via cmd.exe (ComSpec) — it is a native
+# Windows tmux port with no POSIX sh — so the test must be cmd-native: `where`
+# (not `command -v`) and `NUL` (not /dev/null). Real tmux on Linux/macOS never
+# loads this fragment (it is gated to .chezmoi.os == "windows" upstream), so
+# cmd-only syntax here is safe.
+if-shell 'where pwsh >NUL 2>NUL' \
+  'set-option -g default-shell pwsh' \
+  'set-option -g default-shell powershell'
 {{- else -}}
-{{ include "dot_tmux/os.conf_default" }}
+# OS: unknown / fallback
+# Sourced by private_dot_tmux.conf.tmpl for any OS that is neither darwin nor linux.
+
+set-option -g default-shell /bin/sh
 {{- end }}
 
 # -----------------------------------------------------------------------------
 # 10. Host-specific overrides  (chezmoi inlined)
 # -----------------------------------------------------------------------------
-{{ if eq .hostclass "mac-studio" -}}
-{{ include "dot_tmux/host.conf_mac-studio" }}
-{{- else if eq .hostclass "macbook" -}}
-{{ include "dot_tmux/host.conf_macbook" }}
-{{- else if eq .hostclass "nas" -}}
-{{ include "dot_tmux/host.conf_nas" }}
+{{ if eq .hostclass "nas" -}}
+# Host: nas
+# Entware-managed zsh lives under /usr/local/bin, not /bin.
+set-option -g default-shell /usr/local/bin/zsh
+
+# NAS terminals (often over SSH from non-Ghostty clients) misbehave when
+# better-mouse-mode emits fake scroll events into alternate buffers.
+set -g @emulate-scroll-for-no-mouse-alternate-buffer 'on'
+
+# Headless NAS: no pbcopy/wl-copy/xsel/xclip exists (and none are packaged in
+# Entware), so tmux-yank would bind its "dependencies not installed" error.
+# Fall back to tmux's own clipboard path: `load-buffer -w` fills the paste
+# buffer and emits OSC52 (set-clipboard on) to the outer terminal. tmux-yank
+# only uses this when no native clipboard tool is found.
+set -g @custom_copy_command 'tmux load-buffer -w -'
 {{- else if eq .hostclass "code-server" -}}
-{{ include "dot_tmux/host.conf_code-server" }}
-{{- else -}}
-{{ include "dot_tmux/host.conf_default" }}
+# Host: code-server (remote coding container)
+# The shared status-bar guard for MOSHI_CLIENT lives in
+# private_dot_tmux.conf.tmpl and is applied on every host.
 {{- end }}
 
 # -----------------------------------------------------------------------------

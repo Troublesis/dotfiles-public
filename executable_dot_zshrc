@@ -34,7 +34,7 @@ fi
 #   7. Homebrew fpath             — before compinit
 #   8. compinit                   — cached; full rebuild once per 24h
 #   9. Zinit + plugins            — fzf-tab sync, vi-mode sync, async snippets
-#  10. Modules (explicit array)   — common, bindkey, docker, git, ai
+#  10. Modules (explicit array)   — common, mux, bindkey, docker, ai
 #  11. OS / host alternates       — may override module defaults
 #  12. Post-zvm hook flush        — fallback if vi-mode absent
 #  13. Deferred precmd-once       — starship init
@@ -246,15 +246,13 @@ fi
 #   - platform.zsh : sourced in phase 4 (helpers needed by secrets/PATH/os/host)
 #   - os.zsh       : sourced below (chezmoi template; may override modules)
 #   - host.zsh     : sourced below (chezmoi template; host-specific overrides)
-#   - prompt.zsh   : optional shim, sourced below only if non-empty
 # Order matters: common defines ZSH_HAS_TTY used by later modules.
 # =============================================================================
 typeset -U _zsh_modules
-_zsh_modules=(common bindkey docker git ai)
+_zsh_modules=(common mux bindkey docker ai)
 for _m in "${_zsh_modules[@]}"; do
     [[ -r "$HOME/.zsh/${_m}.zsh" ]] && source "$HOME/.zsh/${_m}.zsh"
 done
-[[ -s "$HOME/.zsh/prompt.zsh" ]] && source "$HOME/.zsh/prompt.zsh"
 unset _m _zsh_modules
 
 # OS / host alternates (chezmoi templates) — sourced after modules so they win.

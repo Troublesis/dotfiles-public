@@ -1,9 +1,82 @@
-{{- /* Host-class fragments. macbook / mac-studio settings live in the private
-     overlay (personal.zsh), so those classes render nothing here. */ -}}
+{{- /* Host-class fragments, inlined (was host.zsh_code-server / _nas / _default). macbook /
+     mac-studio settings live in the private overlay (personal.zsh), so those classes render nothing here. */ -}}
 {{- if eq .hostclass "code-server" -}}
-{{-   include "dot_zsh/host.zsh_code-server" -}}
+#!/bin/zsh
+# Host-specific settings: code-server
+
+# --- Environment ---
+# EDITOR set cross-platform in common.zsh.
+export PASSWORD_STORE_GPG_OPTS='--no-throw-keyids'
+export CHOKIDAR_USEPOLLING=true
+export BUN_INSTALL="$HOME/.bun"
+export PYTHONPATH="${PYTHONPATH}:$PWD/src"
+
+# --- Host-specific PATH ---
+export PATH="\
+/yazi/target/release:\
+/helix/target/release:\
+$BUN_INSTALL/bin:\
+$HOME/.local/bin:\
+$PATH"
+
+# --- Code-server-only zinit plugins ---
+if (( ${+commands[zinit]} )); then
+    zinit ice wait lucid
+    zinit snippet OMZP::archlinux
+
+    zinit ice wait lucid
+    zinit snippet OMZP::aws
+
+    zinit ice wait lucid
+    zinit snippet OMZP::kubectl
+
+    zinit ice wait lucid
+    zinit snippet OMZP::kubectx
+fi
+
+# --- Aliases ---
+alias capslock="sudo killall -USR1 caps2esc"  # 切换 CapsLock 状态(caps2esc)
+
+# --- Wayland support ---
+if [[ "$XDG_SESSION_TYPE" == "wayland" ]]; then
+    export MOZ_ENABLE_WAYLAND=1
+fi
+
+# --- SSH Agent (persistent across shells) ---
+SSH_ENV="$HOME/.ssh/agent.env"
+if [ -f "$SSH_ENV" ]; then
+    source "$SSH_ENV" > /dev/null 2>&1
+    # Verify the saved agent is still alive
+    if ! kill -0 "$SSH_AGENT_PID" 2>/dev/null; then
+        eval "$(ssh-agent -s)" > /dev/null
+        echo "export SSH_AUTH_SOCK=$SSH_AUTH_SOCK" > "$SSH_ENV"
+        echo "export SSH_AGENT_PID=$SSH_AGENT_PID" >> "$SSH_ENV"
+        ssh-add ~/.ssh/id_ed25519 2>/dev/null
+    fi
+else
+    eval "$(ssh-agent -s)" > /dev/null
+    echo "export SSH_AUTH_SOCK=$SSH_AUTH_SOCK" > "$SSH_ENV"
+    echo "export SSH_AGENT_PID=$SSH_AGENT_PID" >> "$SSH_ENV"
+    ssh-add ~/.ssh/id_ed25519 2>/dev/null
+fi
 {{- else if eq .hostclass "nas" -}}
-{{-   include "dot_zsh/host.zsh_nas" -}}
+#!/bin/zsh
+# NAS host settings (Synology DSM): the base OS ships without libatomic, which
+# Hermes' bundled Node.js needs. A private dir holding only libatomic.so.1 is used
+# instead of /opt/lib, because Entware's older glibc there shadows the system one
+# and breaks basic tools. Populate once: cp -a /opt/lib/libatomic.so.1* ~/.hermes/lib/
+[[ -d "$HOME/.hermes/lib" ]] && export LD_LIBRARY_PATH="$HOME/.hermes/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# User-local tools (hermes, moshi-up, ...). Previously appended to ~/.zprofile/.zshrc by the
+# Hermes installer; owned here so a chezmoi apply (which rewrites those files) keeps PATH intact.
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
+
+# Neovim installed under ~/.local (not a distro package): point it at its bundled runtime.
+# Previously a stray line appended to ~/.zshenv, which chezmoi apply would have dropped.
+[[ -d "$HOME/.local/share/nvim/runtime" ]] && export VIMRUNTIME="$HOME/.local/share/nvim/runtime"
 {{- else if eq .hostclass "default" -}}
-{{-   include "dot_zsh/host.zsh_default" -}}
+#!/bin/zsh
+# Default host settings
+
+is_nas_host && alias code="docker exec -it code-server /bin/zsh"
 {{- end -}}
