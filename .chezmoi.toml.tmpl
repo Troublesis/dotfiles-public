@@ -62,7 +62,10 @@ encryption = "age"
   useBuiltin = true
   identity = {{ $ageKey | quote }}
 {{- if stat $ageKey }}
-  recipient = {{ regexFind "age1[a-z0-9]+" (include $ageKey) | quote }}
+{{- $recipient := regexFind "age1[a-z0-9]+" (include $ageKey) }}
+{{- if $recipient }}
+  recipient = {{ $recipient | quote }}
+{{- end }}
 {{- end }}
 
 [data]
