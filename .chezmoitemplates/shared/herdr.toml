@@ -82,7 +82,12 @@ channel = "preview"
 reload_config   = "prefix+r"          # tmux: bind r source-file ~/.tmux.conf
 resize_mode     = "prefix+shift+r"    # tmux resizes on prefix+arrows; herdr uses a mode
 help            = "prefix+space"      # tmux: bind space list-keys
-goto            = "prefix+."          # tmux: bind . command-prompt
+# Goto picker = popup list of workspaces/tabs/panes, like tmux `choose-tree -Zw`.
+# herdr's own prefix+w (workspace_picker) is sidebar navigate mode, which is invisible
+# with sidebar_collapsed_mode = "hidden", so w is rebound to the popup and navigate
+# mode moves to prefix+shift+w.
+goto             = ["prefix+w", "prefix+."]  # tmux: bind w choose-tree -Zw / bind . command-prompt
+workspace_picker = "prefix+shift+w"   # sidebar navigate mode (press prefix+b first to show the sidebar)
 detach          = "prefix+d"          # tmux default detach
 
 # --- Workspaces (tmux sessions) ---
