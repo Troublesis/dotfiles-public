@@ -8,3 +8,7 @@
 # User-local tools (hermes, moshi-up, ...). Previously appended to ~/.zprofile/.zshrc by the
 # Hermes installer; owned here so a chezmoi apply (which rewrites those files) keeps PATH intact.
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
+
+# Neovim installed under ~/.local (not a distro package): point it at its bundled runtime.
+# Previously a stray line appended to ~/.zshenv, which chezmoi apply would have dropped.
+[[ -d "$HOME/.local/share/nvim/runtime" ]] && export VIMRUNTIME="$HOME/.local/share/nvim/runtime"
