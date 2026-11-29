@@ -51,6 +51,20 @@ umask = 0o022
 {{- end }}
 scriptTempDir = "~/tmp"
 
+{{- /* Secrets: chezmoi's built-in age (no `age` binary needed). Encrypted files live ONLY in the
+     private overlay. The private key is ~/.config/chezmoi/key.txt (backup: password-manager note
+     "chezmoi/age-key"); the recipient (public) is read from the key file's own comment line. When
+     the key is absent every encrypted target is skipped by the overlay's .chezmoiignore. */}}
+{{- $ageKey := joinPath .chezmoi.homeDir ".config" "chezmoi" "key.txt" }}
+encryption = "age"
+
+[age]
+  useBuiltin = true
+  identity = {{ $ageKey | quote }}
+{{- if stat $ageKey }}
+  recipient = {{ regexFind "age1[a-z0-9]+" (include $ageKey) | quote }}
+{{- end }}
+
 [data]
   hostclass = {{ $hostclass | quote }}
   noreply_email = {{ $noreplyEmail | quote }}

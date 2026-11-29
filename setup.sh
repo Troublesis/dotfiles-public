@@ -2,7 +2,7 @@
 # Resilient chezmoi bootstrap — continues past failures and summarizes at the end.
 # Usage: bash setup.sh [git-repo-url]
 #
-# Secrets come from Bitwarden when `bw` is unlocked; otherwise they are skipped and every
+# Secrets come from age-encrypted files in the private overlay when ~/.config/chezmoi/key.txt exists; otherwise they are skipped and every
 # other step (packages, dev tools, shell config) still completes.
 
 set -uo pipefail
@@ -55,7 +55,7 @@ summary() {
   fi
 
   # Next-steps block — printed regardless of failure count so the user
-  # always knows how to enter zsh and unlock Bitwarden.
+  # always knows how to enter zsh and restore the age key.
   echo ""
   echo "Next steps:"
   local zsh_bin login_shell
@@ -72,7 +72,7 @@ summary() {
   else
     echo "  → Default shell is already zsh. Open a new terminal to confirm."
   fi
-  echo "  → Secrets: export BW_SESSION=\$(bw unlock --raw); rm -f ~/.zsh_secrets; chezmoi apply   (or fill ~/.zsh_secrets by hand)"
+  echo "  → Secrets: put the age key at ~/.config/chezmoi/key.txt (chmod 600), then: chezmoi apply   (or fill ~/.zsh_secrets by hand)"
   echo "══════════════════════════════════════════════════════════════"
 }
 
@@ -298,7 +298,7 @@ command -v chezmoi >/dev/null 2>&1 || { log_fail "chezmoi not available — cann
 # ── Step 2: Initialize chezmoi (clone repo + generate config) ────────────────
 if [ ! -d "$CHEZMOI_SRC/.git" ]; then
   # chezmoi init --apply clones, renders config template, and applies.
-  # Secret-backed files fall back to empty values when bw is unavailable — that's OK.
+  # Secret files are skipped when the age key is missing — that's OK.
   log_info "Initializing chezmoi from $REPO..."
   init_output="" init_rc=0
   init_output=$(chezmoi init --apply "$REPO" 2>&1) || init_rc=$?

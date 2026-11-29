@@ -16,7 +16,6 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/Troublesis/dotfiles-public
 
 # with a private overlay (secrets + personal data) on top
 DOTFILES_OVERLAY=git@github.com:<you>/<overlay-repo>.git DOTFILES_OVERLAY_BRANCH=<branch> \
-BW_SERVER_URL=https://<your-vault> \
 sh -c "$(curl -fsSL https://raw.githubusercontent.com/Troublesis/dotfiles-public/main/bootstrap.sh)"
 ```
 
@@ -29,17 +28,17 @@ a machine that still has the old single-repo layout (see the migration guide bel
 |---|---|---|
 | 1 | Preflight | OS/arch, needs `curl` + `tar`, puts `~/.local/bin` on PATH |
 | 2 | chezmoi | existing → brew (macOS) → `get.chezmoi.io` → static **musl** build (old glibc) |
-| 3 | Bitwarden CLI | optional: installs `bw` (brew → npm → official binary) and offers to unlock the vault; any failure only warns, secrets then stay as commented placeholders |
+| 3 | age key check | only warns if `~/.config/chezmoi/key.txt` is missing (encrypted secrets are then skipped); restore the key from your password manager |
 | 4 | Overlay access | only with `DOTFILES_OVERLAY`: ssh works → clone; else `GITHUB_TOKEN` one-time https clone; else a generated **read-only deploy key** you authorise |
 | 5 | `chezmoi init --apply` | clones this repo, installs packages, shell, tmux, tools; sets an ssh *push* URL so maintainers never hang on an https credential prompt |
 | 6 | Summary | what still needs attention + next steps |
 
 Environment variables (all optional): `DOTFILES_OVERLAY`, `DOTFILES_OVERLAY_BRANCH`,
-`DOTFILES_REPO`, `BW_SERVER_URL`, `BOOTSTRAP_NO_BW=1`,
+`DOTFILES_REPO`,
 `NOREPLY_EMAIL=<id>+<user>@users.noreply.github.com`, `GITHUB_TOKEN` (fine-grained, Contents: read
 on the overlay; used once via `GIT_ASKPASS`, never stored), `CHEZMOI_ARGS`, `BOOTSTRAP_YES=1`
 (no prompts). Full reference: the header of [`bootstrap.sh`](bootstrap.sh). The script contains no
-secrets; without an overlay or Bitwarden everything public still installs.
+secrets; without an overlay or the age key everything public still installs.
 
 Deploy key for the overlay (only when no ssh access exists): the script prints the machine's new
 public key; authorise it from any machine with `gh repo deploy-key add key.pub -R <owner>/<overlay-repo> -t "$(hostname)"`.
@@ -119,7 +118,9 @@ workflow, never bypass the gate (`SKIP_GATE=1`) to push.
 | `dot_zsh/`, `executable_dot_zshrc`, `dot_bashrc` | shell setup and generic aliases |
 | `run_once_*`, `run_onchange_*` | package/tool installers per OS |
 | `.chezmoiscripts/` | git-hook setup and the optional private-overlay hook |
-| `tools/check-public.sh` | the leak gate |\n| `.chezmoitemplates/bw-*` | Bitwarden helpers (see Bitwarden secrets) |\n| `AGENTS.md` | rules for adding Bitwarden-backed templates |
+| `tools/check-public.sh` | the leak gate |
+| `dot_local/bin/executable_zsh-secrets-env` | prints `~/.zsh_secrets` as `KEY=VALUE` (Hermes `secrets.command` helper) |
+| `AGENTS.md` | rules for adding secrets (age) |
 
 ## Optional private overlay
 
@@ -151,34 +152,28 @@ Mark a deliberate exception on a line with `gate:allow`.
   (`modify_private_dot_opencommit`) — that file's existence is what stops `oco` from running its
   first-run setup wizard, so a new machine only needs the key (and endpoint) in `~/.zsh_secrets`.
 - **`~/.zsh_secrets`** is created **once** as a commented, empty template
-  (`create_private_dot_zsh_secrets.tmpl`; filled from Bitwarden when bw is unlocked, otherwise every variable is commented out; chezmoi never overwrites it afterwards). Fill in real
+  (`create_private_dot_zsh_secrets.tmpl`; a commented placeholder; with the private overlay + age key the overlay deploys the encrypted file instead). Fill in real
   values by hand on each machine, e.g. `export _LOCAL_AI_TOKEN="…"`, `export OCO_API_URL="https://…/v1"`.
-  Edit it with the `es` alias. No value is ever stored in this repo; the gate also blocks any
+  Edit it with the `es` alias (`chezmoi edit --apply`, re-encrypts on save). No value is ever stored in this repo; the gate also blocks any
   `zsh_secrets`-named file or key material from being committed.
 
-## Bitwarden secrets (optional, with a no-bw fallback)
+## Secrets (age, private overlay)
 
-Secrets (`~/.zsh_secrets` values, ssh keys) are **not** in this repo. They live in a Bitwarden-compatible vault
-(Bitwarden or self-hosted Vaultwarden) and are pulled by templates through the `bw` CLI at `chezmoi apply` time.
-Nothing touches the vault when you open a shell, so shell startup is unaffected.
+No secret is in this repo. Secrets are **age-encrypted files in the private overlay**, decrypted by chezmoi's built-in
+age at `chezmoi apply` (no `age` binary, no password-manager CLI, nothing to unlock, so unattended applies work).
 
-| Vault item | Used for |
+| Overlay file | Deployed to |
 |---|---|
-| `chezmoi/zsh-secrets` (secure note, one hidden custom field per variable) | `~/.zsh_secrets` (written once; `create_`) |
-| `chezmoi/ssh/<file>.key` (SSH key items) | `~/.ssh/<file>` (only when bw is unlocked) |
-| `chezmoi/file/git-credentials`, `chezmoi/file/tea-config` (secure notes holding the whole file) | `~/.git-credentials`, `~/.config/tea/config.yml` (written once; skipped when bw is unavailable) |
-| `chezmoi/backup/*` (cloudflared tunnel creds, context7 token) | backup only, not deployed (machine-specific or app-refreshed) |
+| `encrypted_private_dot_zsh_secrets.age` | `~/.zsh_secrets` (the single secrets file; shells and Hermes both read it) |
+| `create_encrypted_private_*.age` (ssh keys, git-credentials, tea config) | `~/.ssh/*`, `~/.git-credentials`, `~/.config/tea/config.yml` (written once, never overwritten) |
 
-**New machine:** `bootstrap.sh` phase 2b installs `bw` (brew → npm user prefix → official Linux binary) and offers to
-unlock the vault. Set `BW_SERVER_URL=https://<your-vault>` for a self-hosted server; `BOOTSTRAP_NO_BW=1` skips it.
-Manually: `bw config server <url> && bw login && export BW_SESSION=$(bw unlock --raw) && chezmoi apply`.
-
-**No bw / can't unlock (fallback):** the apply still succeeds. `~/.zsh_secrets` is created with every variable
-commented out (`# export NAME=`); fill them by hand (`es`). SSH keys are skipped, not written empty. When bw is available
-later: `export BW_SESSION=$(bw unlock --raw); rm ~/.zsh_secrets; chezmoi apply` regenerates the file from the vault.
-
-**Adding a secret to a template:** follow the rules in [`AGENTS.md`](AGENTS.md) (use the `bw-item`/`bw-ready` helpers,
-never call `bw` directly, unique non-overlapping item names, test the four states).
+- **Key:** `~/.config/chezmoi/key.txt` (chmod 600). Backup: a secure note `chezmoi/age-key` in your Bitwarden-compatible vault.
+- **New machine:** restore the key (`mkdir -p ~/.config/chezmoi && bw get notes chezmoi/age-key > ~/.config/chezmoi/key.txt && chmod 600 ~/.config/chezmoi/key.txt`),
+  then run the bootstrap (or `chezmoi init && chezmoi apply`).
+- **No key (fallback):** the apply still succeeds; encrypted targets are skipped and `~/.zsh_secrets` stays a commented placeholder.
+- **Add/change a secret:** `es`, edit, save (re-encrypts). **Hermes** reads the same file via `~/.local/bin/zsh-secrets-env`
+  (`secrets.command` in `~/.hermes/config.yaml`); restart Hermes to pick up changes.
+- Rules for contributors: [`AGENTS.md`](AGENTS.md).
 
 ## Safety defaults
 

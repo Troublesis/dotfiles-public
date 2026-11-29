@@ -2,7 +2,7 @@
 #!/bin/bash
 {{- if ne .chezmoi.os "windows" }}
 # End-of-bootstrap summary: surface anything that didn't fully complete
-# (secrets not filled from Bitwarden, failed packages, missing tools)
+# (missing age key, failed packages, missing tools)
 # and tell the user exactly how to remediate each one.
 set -uo pipefail
 
@@ -48,14 +48,10 @@ tool_present() {
   return 1
 }
 
-# 1. Bitwarden secrets — only a note: secret-backed files fall back to commented/empty values.
-if ! command -v bw >/dev/null 2>&1; then
-  add_note "Bitwarden CLI (bw) not installed → secrets were NOT filled from your vault
-    Fix:  fill ~/.zsh_secrets by hand (alias: es), or install bw (brew install bitwarden-cli / npm i -g @bitwarden/cli)
-          then:  export BW_SESSION=\$(bw unlock --raw); rm ~/.zsh_secrets; chezmoi apply"
-elif [[ -z "${BW_SESSION:-}" ]]; then
-  add_note "Bitwarden vault locked → secrets were NOT filled (ssh keys skipped, ~/.zsh_secrets has commented placeholders)
-    Fix:  export BW_SESSION=\$(bw unlock --raw); rm ~/.zsh_secrets; chezmoi apply"
+# 1. age key — encrypted secrets are skipped (apply still succeeds) when the key is missing.
+if [[ ! -f "$HOME/.config/chezmoi/key.txt" ]] && [[ -d "${DOTFILES_OVERLAY_DIR:-$HOME/.local/share/dotfiles-private}/.git" ]]; then
+  add_note "age key missing -> encrypted secrets (ssh keys, ~/.zsh_secrets, ...) were NOT deployed
+    Fix:  restore ~/.config/chezmoi/key.txt (chmod 600) from your password manager (note \"chezmoi/age-key\"), then: chezmoi init && chezmoi apply"
 fi
 
 # 2. Package install state

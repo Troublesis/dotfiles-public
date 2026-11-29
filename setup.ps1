@@ -7,12 +7,12 @@
 #   & "$(chezmoi source-path)\setup.ps1"    # this script
 # (running this script directly also works: it clones if needed.)
 #
-# Secrets come from Bitwarden (bw CLI) when it is installed and unlocked; otherwise they are
+# Secrets come from age-encrypted files (private overlay) when the age key exists; otherwise they are
 # skipped and everything else still applies. Order:
 #   1. execution policy + chezmoi            (no questions)
 #   2. chezmoi init  -> clone + config questions: is_home, SSH sync, SSH key
 #                       email, enable sshd         (all questions, no install yet)
-#   3. (no key prompt; Bitwarden is optional, see README)
+#   3. (no key prompt; the age key is optional, see README)
 #   4. chezmoi apply                         (fully unattended from here)
 #
 # Tip: run from an *Administrator* PowerShell to avoid the one UAC prompt the
@@ -56,12 +56,9 @@ chezmoi init $Repo
 if ($LASTEXITCODE -ne 0) { throw "chezmoi init failed (exit $LASTEXITCODE)" }
 
 # --- 2b. Secrets --------------------------------------------------------------
-# No key prompt any more. If `bw` is installed and BW_SESSION is set, secret-backed files are
-# filled from the vault; otherwise they are skipped (fill them by hand later).
-if (-not (Get-Command bw -ErrorAction SilentlyContinue)) {
-    Log-Warn 'Bitwarden CLI (bw) not found - secret-backed files will be skipped. See README: Bitwarden secrets.'
-} elseif (-not $env:BW_SESSION) {
-    Log-Warn 'BW_SESSION not set - secret-backed files will be skipped. Run: $env:BW_SESSION = (bw unlock --raw)'
+# Encrypted secrets need the age key at ~/.config/chezmoi/key.txt; without it they are skipped.
+if (-not (Test-Path (Join-Path $HOME '.config/chezmoi/key.txt'))) {
+    Log-Warn 'age key not found at ~/.config/chezmoi/key.txt - encrypted secrets will be skipped. See README: Secrets.'
 }
 
 # --- 3. chezmoi apply (no more questions) -----------------------------------
