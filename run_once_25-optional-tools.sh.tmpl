@@ -2,7 +2,7 @@
 #!/bin/bash
 # Optional-tools picker — Darwin + Linux.
 # Lets the user opt into tools that are NOT installed by default anywhere:
-#   agent-browser, VSCode (+ extensions), codex, herdr                     (macOS + Linux)
+#   agent-browser, VSCode (+ extensions), codex, herdr, firecrawl          (macOS + Linux)
 #   lazygit, lazydocker, ncdu, yadm, cleanshot, voicestudio                (macOS only)
 # Not listed here because they are already handled elsewhere:
 #   tea  — core (Brewfile on macOS, run_onchange_30-install-devtools on Linux)
@@ -30,6 +30,7 @@ CATALOG=(
   "vscode|VSCode + exts|Visual Studio Code editor + managed extensions|all"
   "codex|codex|OpenAI Codex terminal coding agent|all"
   "herdr|herdr|Agent multiplexer that lives in your terminal|all"
+  "firecrawl|firecrawl|Firecrawl web scrape/crawl CLI (self-hosted via FIRECRAWL_API_URL, or cloud login)|all"
   "lazygit|lazygit|Terminal UI for git|darwin"
   "lazydocker|lazydocker|Terminal UI for Docker|darwin"
   "ncdu|ncdu|Disk usage analyzer (NCurses)|darwin"
@@ -137,6 +138,11 @@ install_herdr() {
       ;;
   esac
 }
+
+# Firecrawl CLI (used by the firecrawl Claude plugin). Same npm package on macOS + Linux.
+# Endpoint: FIRECRAWL_API_URL / FIRECRAWL_API_KEY come from ~/.zsh_secrets; without them
+# run `firecrawl login` for the cloud service.
+install_firecrawl() { have firecrawl || npm_install_global firecrawl-cli; }
 
 install_yadm() { have yadm || brew install yadm; }   # macOS only
 
@@ -327,6 +333,7 @@ for key in $selected; do
     lazydocker)    install_lazydocker ;;
     codex)         install_codex ;;
     herdr)         install_herdr ;;
+    firecrawl)     install_firecrawl ;;
     ncdu)          install_ncdu ;;
     yadm)          install_yadm ;;
     cleanshot)     install_cleanshot ;;
