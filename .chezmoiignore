@@ -32,6 +32,7 @@ Library/Application Support/Sublime Text/Packages/User/Terminus.hidden-color-sch
 .zsh/os.zsh_default
 .zsh/host.zsh_code-server
 .zsh/host.zsh_default
+.zsh/host.zsh_nas
 
 # tmux include fragments (sourced by templates, not deployed)
 .tmux/os.conf_darwin

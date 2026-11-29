@@ -11,6 +11,9 @@ _ZAI_URL="${_ZAI_URL:-}"
 _ZAI_TOKEN="${_ZAI_TOKEN:-}"
 _DS_URL="${_DS_URL:-}"
 _DS_TOKEN="${_DS_TOKEN:-}"
+# LM Studio (LAN): URL is shared (~/.zsh_secrets), token is per-machine (~/.zsh_secrets.local)
+_LMSTUDIO_URL="${_LMSTUDIO_URL:-}"
+_LMSTUDIO_TOKEN="${_LMSTUDIO_TOKEN:-}"
 
 
 export CODEX_APIKEY="${CODEX_APIKEY:-$_LOCAL_AI_TOKEN}"
@@ -72,7 +75,12 @@ gpt()    { ai_dispatch "gpt-5.4-mini"     "gpt-5.6-luna"              "gpt-5.6-t
 cg() { ai_dispatch "gemini-2.5-flash" "gemini-3-pro-preview" "gemini-3-pro-preview"     "$_LOCAL_AI_URL" "$_LOCAL_AI_TOKEN" claude    "$@"; }
 glm()     { ai_dispatch "glm-4.5-air" "glm-5.1"    "glm-5.2" "$_LOCAL_AI_URL" "$_LOCAL_AI_TOKEN" claude    "$@"; }
 
-cc()     { ai_dispatch "claude-haiku-5-5"           "claude-sonnet-5-5"    "claude-opus-5-5" "$_LOCAL_AI_URL" "$_LOCAL_AI_TOKEN" claude    "$@"; }
+# --- LM Studio (Anthropic-compatible /v1/messages on the LAN) ---
+# Model ids must match what LM Studio has loaded (`curl $_LMSTUDIO_URL/v1/models`).
+_LMSTUDIO_MODEL="${_LMSTUDIO_MODEL:-huihui-qwen3-coder-30b-a3b-instruct-abliterated-i1}"
+lm()     { ai_dispatch "$_LMSTUDIO_MODEL" "$_LMSTUDIO_MODEL" "$_LMSTUDIO_MODEL" "$_LMSTUDIO_URL" "$_LMSTUDIO_TOKEN" claude    "$@"; }
+
+cc()     { ai_dispatch "claude-haiku-5-5"          "claude-sonnet-5-5"    "claude-opus-5-5" "$_LOCAL_AI_URL" "$_LOCAL_AI_TOKEN" claude    "$@"; }
 
 
 export CLAUDE_CODE_NO_FLICKER=1
