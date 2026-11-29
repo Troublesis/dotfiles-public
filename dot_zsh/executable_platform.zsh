@@ -6,19 +6,19 @@
 typeset -g ZSH_PLATFORM_OS="$(uname -s 2>/dev/null || printf 'unknown')"
 typeset -g ZSH_PLATFORM_HOST="${HOST:-$(hostname -s 2>/dev/null || hostname 2>/dev/null || printf 'unknown')}"
 
-is_macos() {
+is_macos() {  # 判断是否 macOS
     [[ "${ZSH_PLATFORM_OS}" == "Darwin" ]]
 }
 
-is_linux() {
+is_linux() {  # 判断是否 Linux
     [[ "${ZSH_PLATFORM_OS}" == "Linux" ]]
 }
 
-is_nas_host() {
+is_nas_host() {  # 判断是否 NAS/code-server 主机
     [[ "${ZSH_PLATFORM_HOST}" == "code-server" || "${ZSH_PLATFORM_HOST}" == *nas* ]]
 }
 
-append_path_if_dir() {
+append_path_if_dir() {  # 目录存在才加入 PATH(去重)
     local _dir
 
     for _dir in "$@"; do
@@ -31,7 +31,7 @@ append_path_if_dir() {
     unset _dir
 }
 
-first_command_path() {
+first_command_path() {  # 返回第一个存在的命令路径
     local _cmd
 
     for _cmd in "$@"; do
@@ -44,7 +44,7 @@ first_command_path() {
     return 1
 }
 
-queue_post_zvm_hook() {
+queue_post_zvm_hook() {  # 登记 vi-mode 初始化后要执行的钩子
     local _hook_name="$1"
 
     [[ -n "${_hook_name}" ]] || return 1
@@ -57,7 +57,7 @@ queue_post_zvm_hook() {
     return 1
 }
 
-load_moshi_webhook_token() {
+load_moshi_webhook_token() {  # 从 ~/.zsh_secrets 载入 moshi webhook 令牌
     [[ -n "${MOSHI_WEBHOOK_TOKEN:-}" ]] && return 0
     [[ -f "${HOME}/.zsh_secrets" ]] || return 1
 

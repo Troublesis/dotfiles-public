@@ -29,3 +29,11 @@ and without any password-manager CLI. Missing secrets are skipped; they never fa
 9. **Verify before committing:** decrypt every `.age` into a scratch destination and compare sha256 + mode with the live
    files; render the overlay `.chezmoiignore` with and without `key.txt`; run `tools/check-public.sh --tree`.
 10. Never commit rendered output, never print secret values in logs, and rotate anything that was ever committed in plain text.
+
+## Shell aliases & functions: always carry a description comment
+
+Every alias or function defined in `~/.zshrc` or `~/.zsh/*` (public sources here, and the private overlay's `personal.zsh` / `host.zsh_*`)
+MUST end its definition line with a short trailing comment saying what it does: `alias gs="git status"  # 查看 git 状态` and
+`myfunc() {  # 做什么`. The `?` command (`shortcuts()` in `dot_zsh/executable_common.zsh`) builds its cheat-sheet from exactly these comments
+(name + description only); a missing one shows as `(no comment)`. Internal helpers named `_foo` are skipped. Keep aliases in the module
+they belong to; do not put them elsewhere.

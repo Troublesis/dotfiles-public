@@ -6,24 +6,24 @@
 
 # --- Shortcuts ---
 # --- Docker Shortcuts ---
-alias d='docker'                                     # Alias for the docker command
-alias dc='docker-compose'                            # Alias for the docker-compose command
-alias dup='docker-compose up -d'                     # Start Docker Compose services in detached mode
-alias db='docker-compose up --build -d'              # Build and start Docker Compose services in detached mode
-alias ddown='docker-compose down'                    # Stop and remove Docker Compose containers, networks, and volumes
-alias dstop='docker-compose stop'                    # Stop Docker Compose services
-alias dps='docker ps'                                # List running Docker containers
-alias dpsa='docker ps -a'                            # List all Docker containers (running and stopped)
-alias dlogs='docker logs -f'                         # Follow logs for Docker services
-alias dd='vi docker-compose.yml'                     # Edit the docker-compose.yml file
-alias dD='vi Dockerfile'                             # Edit the Dockerfile
+alias d='docker'  # docker
+alias dc='docker-compose'  # docker-compose
+alias dup='docker-compose up -d'  # compose 后台启动服务
+alias db='docker-compose up --build -d'  # compose 构建并后台启动
+alias ddown='docker-compose down'  # compose 停止并删除容器/网络
+alias dstop='docker-compose stop'  # compose 停止服务
+alias dps='docker ps'  # 列出运行中的容器
+alias dpsa='docker ps -a'  # 列出所有容器(含已停止)
+alias dlogs='docker logs -f'  # 实时跟踪容器日志
+alias dd='vi docker-compose.yml'  # 编辑当前目录 docker-compose.yml
+alias dD='vi Dockerfile'  # 编辑当前目录 Dockerfile
 
 # --- Monitoring ---
-alias dmem="docker stats --no-stream --format \"table {{.ID}}\t{{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}\" | sort -k 4 -rh" # Show memory usage of running containers, sorted by percentage
+alias dmem="docker stats --no-stream --format \"table {{.ID}}\t{{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}\" | sort -k 4 -rh"  # 按内存占用排序显示容器内存使用
 
 # --- Functions ---
 # enter the terminal in a running container with auto prompt with docker names with appropriate shell
-function dsh() {
+function dsh() {  # fzf 选择运行中的容器并进入 shell
     local selected_container
     selected_container=$(docker ps --format "{{.Names}}" | fzf --prompt="Select container: " --height=40% --layout=reverse --border)
 

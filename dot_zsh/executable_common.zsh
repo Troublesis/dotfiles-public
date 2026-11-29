@@ -11,30 +11,30 @@
 # --- Alias ---
 
 # linux
-alias ms="/config/.local/bin/moshi-hook serve"
+alias ms="/config/.local/bin/moshi-hook serve"  # 启动 moshi-hook 服务(Linux/NAS)
 
 
 # chezmoi
-alias cz="chezmoi"
-alias cza="chezmoi add"
-alias czd="chezmoi diff"
-alias cze="chezmoi edit"
-alias czs="chezmoi status"
-alias czu="chezmoi update"
-alias czp="chezmoi git push"
-alias czr="chezmoi re-add"
+alias cz="chezmoi"  # chezmoi 简写
+alias cza="chezmoi add"  # chezmoi 添加文件到源仓库
+alias czd="chezmoi diff"  # chezmoi 查看改动差异
+alias cze="chezmoi edit"  # chezmoi 编辑被管理的文件
+alias czs="chezmoi status"  # chezmoi 查看状态
+alias czu="chezmoi update"  # chezmoi 拉取更新并应用
+alias czp="chezmoi git push"  # chezmoi 源仓库 git push
+alias czr="chezmoi re-add"  # chezmoi 把本机改动回写源仓库(re-add)
 
 # bitwarden: unlock and hand the session to Hermes (bwl = lock and clean up)
-alias bwu='(umask 077; bw unlock --raw > ~/.hermes/cache/scratch/bw_session) && echo "bw unlocked for Hermes"'
-alias bwl='bw lock; rm -f ~/.hermes/cache/scratch/bw_session'
+alias bwu='(umask 077; bw unlock --raw > ~/.hermes/cache/scratch/bw_session) && echo "bw unlocked for Hermes"'  # 解锁 Bitwarden 并把 session 交给 Hermes
+alias bwl='bw lock; rm -f ~/.hermes/cache/scratch/bw_session'  # 锁定 Bitwarden 并清理 session
 
 # aic2 wrapper
-ac() {
+ac() {  # 运行 aic2 命令行
   command aic2 "$@"
 }
 
 # look: view images in the terminal via kitty's `kitten icat`
-look() {
+look() {  # 在终端显示图片(kitty icat)
   if ! command -v kitten &>/dev/null; then
     print -u2 "look: kitty is not available (kitten not found in PATH)"
     return 127
@@ -47,16 +47,16 @@ look() {
 # Standard Command Overrides
 # =============================================================================
 
-alias vi="nvim"
-alias md="vim README.md"
-alias x="clear"
-alias c="claude"
-alias cls="clear"
-alias type="type -a"
-alias where="which"
-alias grep='grep --color=auto'
-alias fgrep='fgrep --color=auto'
-alias egrep='egrep --color=auto'
+alias vi="nvim"  # 用 nvim 代替 vi
+alias md="vim README.md"  # 编辑当前目录 README.md
+alias x="clear"  # 清屏
+alias c="claude"  # 启动 Claude Code
+alias cls="clear"  # 清屏
+alias type="type -a"  # 显示命令的所有定义位置(type -a)
+alias where="which"  # 查找命令位置(等同 which)
+alias grep='grep --color=auto'  # grep 带颜色
+alias fgrep='fgrep --color=auto'  # fgrep 带颜色
+alias egrep='egrep --color=auto'  # egrep 带颜色
 
 # ============================================================
 # Configuration Editing
@@ -89,31 +89,77 @@ _edit() {
   vi "$file"
 }
 
+# ? : searchable cheat-sheet of every alias & function under ~/.zshrc and ~/.zsh/*.zsh
+# (incl. the private personal.zsh), opened in $EDITOR. Shows ONLY "name  description" -
+# the description is the trailing "  # ..." comment on the alias/function line, so EVERY new
+# alias/function MUST end its definition line with one (missing ones show as "(no comment)").
+# Generated on the fly: never stale, nothing private is committed. Inside vi: /keyword.
+# Names starting with "_" are internal helpers and are skipped.
+shortcuts() {  # 生成并打开快捷键速查表(? 的实现)
+  local out="${TMPDIR:-/tmp}/shortcuts.txt" f full=0
+  [[ $1 == full ]] && full=1   # `?!` passes "full": also show the command each alias expands to
+  if (( full )); then
+    print -r -- "# Shortcuts: name | command | description. Search with /keyword" > "$out"
+  else
+    print -r -- "# Shortcuts: name, then what it does. For the command use '?!' or 'which <name>'. Search with /keyword" > "$out"
+  fi
+  for f in ~/.zshrc ~/.zsh/*.zsh(N); do
+    [[ -f $f ]] || continue
+    awk -v full=$full -v file="${f/#$HOME/~}" '
+      func emit(name, line, cmd,   d) {
+        if (name ~ /^_/) return
+        d = ""
+        if (line ~ /[ \t]#[ \t]/) { d = line; sub(/^.*[ \t]#[ \t]*/, "", d) }
+        if (d == "") d = "(no comment)"
+        if (!n++) printf "\n===== %s =====\n", file
+        if (full) printf "%-14s | %s | %s\n", name, cmd, d
+        else printf "%-14s %s\n", name, d
+      }
+      /^[[:space:]]*alias[[:space:]]/ {
+        l = $0; sub(/^[[:space:]]*alias[[:space:]]+(--[[:space:]]+)?/, "", l)
+        name = l; sub(/=.*$/, "", name); gsub(/["\x27]/, "", name)
+        if (seen[name]++) next
+        c = l; sub(/^[^=]*=/, "", c); if (c ~ /[ \t]#[ \t]/) sub(/[ \t]+#[ \t].*$/, "", c)
+        gsub(/^["\x27]|["\x27][ \t]*$/, "", c)
+        emit(name, $0, c); next }
+      /^[[:space:]]*function[[:space:]]+[A-Za-z_]/ {
+        l = $0; sub(/^[[:space:]]*function[[:space:]]+/, "", l); sub(/[[:space:]]*(\(\))?[[:space:]]*\{.*$/, "", l)
+        emit(l, $0, "(function)"); next }
+      /^[[:space:]]*[A-Za-z_][A-Za-z0-9_-]*[[:space:]]*\(\)[[:space:]]*\{/ {
+        l = $0; sub(/^[[:space:]]+/, "", l); sub(/[[:space:]]*\(\).*$/, "", l)
+        emit(l, $0, "(function)"); next }
+    ' "$f" >> "$out"
+  done
+  ${=EDITOR:-vi} "$out"
+}
+alias '?'="noglob shortcuts"   # 打开所有 alias/函数 的快捷键速查表(vi 中可搜索)
+alias '?!'="noglob shortcuts full"   # 速查表详细版:快捷键 + 实际命令 + 说明(vi 中可搜索)
+
 # --- Core Config Files ---
-alias ez="_edit ~/.zshrc"                   # Edit zshrc
-alias etmux="_edit ~/.tmux.conf"            # Edit tmux config
-alias evi="_edit ~/.config/nvim/init.lua"   # Edit Neovim config
-alias eyy="_edit ~/.config/yazi/yazi.toml"  # Edit Yazi config
-alias essh="_edit ~/.ssh/config"            # Edit SSH config
-alias eh="_edit ~/.zsh_history"             # Edit Zsh history
-alias er="_edit ~/README.md"               # Edit Dotfiles README
-alias eb="chezmoi cd"                       # Open chezmoi source dir
+alias ez="_edit ~/.zshrc"  # 编辑 ~/.zshrc
+alias etmux="_edit ~/.tmux.conf"  # 编辑 tmux 配置
+alias evi="_edit ~/.config/nvim/init.lua"  # 编辑 Neovim 配置
+alias eyy="_edit ~/.config/yazi/yazi.toml"  # 编辑 Yazi 配置
+alias essh="_edit ~/.ssh/config"  # 编辑 SSH 配置
+alias eh="_edit ~/.zsh_history"  # 编辑 zsh 历史记录
+alias er="_edit ~/README.md"  # 编辑 dotfiles README
+alias eb="chezmoi cd"  # 进入 chezmoi 源码目录
 
 # ai config
-alias ecc="_edit ~/.claude/settings.json"
+alias ecc="_edit ~/.claude/settings.json"  # 编辑 Claude Code settings.json
 
 # --- Zsh Modules ---
-alias ea="_edit ~/.zsh/common.zsh"          # Edit common.zsh
-alias egit="vi ~/.gitconfig.local"           # Edit git.zsh
-alias ed="_edit ~/.zsh/docker.zsh"          # Edit docker.zsh
-alias ek="_edit ~/.zsh/bindkey.zsh"         # Edit bindkey.zsh
-alias eai="_edit ~/.zsh/ai.zsh"             # Edit ai.zsh
-alias eplatform="_edit ~/.zsh/platform.zsh" # Edit platform helpers
-alias ec="_edit ~/.zsh/common.zsh"
-alias es="_edit ~/.zsh_secrets"             # shared secrets (age-encrypted via chezmoi, synced)
+alias ea="_edit ~/.zsh/common.zsh"  # 编辑 common.zsh(通用 alias/函数)
+alias egit="vi ~/.gitconfig.local"  # 编辑 ~/.gitconfig.local
+alias ed="_edit ~/.zsh/docker.zsh"  # 编辑 docker.zsh
+alias ek="_edit ~/.zsh/bindkey.zsh"  # 编辑 bindkey.zsh(键位绑定)
+alias eai="_edit ~/.zsh/ai.zsh"  # 编辑 ai.zsh(AI 启动器)
+alias eplatform="_edit ~/.zsh/platform.zsh"  # 编辑 platform.zsh(平台辅助函数)
+alias ec="_edit ~/.zsh/common.zsh"  # 编辑 common.zsh(同 ea)
+alias es="_edit ~/.zsh_secrets"  # 编辑共享加密 secrets(~/.zsh_secrets)
 # esl = edit secret local: per-machine secrets, NOT managed/synced by chezmoi (plain 0600 file).
 # Loaded right after ~/.zsh_secrets, so a value here overrides the shared one on this machine only.
-esl() {
+esl() {  # 编辑本机专用 secrets(~/.zsh_secrets.local,不同步)
   local f="$HOME/.zsh_secrets.local"
   if [[ ! -e "$f" ]]; then
     ( umask 077; printf '%s\n' '# ~/.zsh_secrets.local - THIS machine only (not synced, not encrypted by chezmoi).' '# Same format as ~/.zsh_secrets: export NAME='"'"'value'"'"'. Overrides the shared file.' > "$f" )
@@ -123,49 +169,49 @@ esl() {
 }
 
 # --- Chezmoi Templates (chezmoi edit preferred, vi fallback) ---
-alias eosi="_edit ~/.zsh/os.zsh"            # Edit OS-specific config
-alias ehost="_edit ~/.zsh/host.zsh"         # Edit host-specific config
+alias eosi="_edit ~/.zsh/os.zsh"  # 编辑 os.zsh(系统相关配置)
+alias ehost="_edit ~/.zsh/host.zsh"  # 编辑 host.zsh(主机相关配置)
 
 # --- Source/Reload ---
-alias r="source ~/.zshrc"                    # Reload zshrc
-alias rt="tmux source ~/.tmux.conf"      # Reload tmux conf
-alias senv="source .venv/bin/activate"               # Activate venv
+alias r="source ~/.zshrc"  # 重新加载 ~/.zshrc
+alias rt="tmux source ~/.tmux.conf"  # 重新加载 tmux 配置
+alias senv="source .venv/bin/activate"  # 激活当前目录的 .venv 虚拟环境
 
 # --- Navigation Shortcuts ---
-alias ..="cd .."
-alias cd..="cd .."
-alias ...="cd ../.."
-alias ....="cd ../../.."
-alias .....="cd ../../../.."
-alias ~="cd ~"
-alias -- -="cd -"
-alias dl="cd ~/Downloads"
+alias ..="cd .."  # 上一级目录
+alias cd..="cd .."  # 上一级目录
+alias ...="cd ../.."  # 上两级目录
+alias ....="cd ../../.."  # 上三级目录
+alias .....="cd ../../../.."  # 上四级目录
+alias ~="cd ~"  # 回到 home 目录
+alias -- -="cd -"  # 回到上一个目录
+alias dl="cd ~/Downloads"  # 进入 ~/Downloads
 
 
 # =============================================================================
 # File Operations & Navigation
 # =============================================================================
 
-alias rm="rm -i -v"      # Verbose & interactive delete
-alias mv="mv -v"         # Verbose move
-alias cp="cp -v"         # Verbose copy
-alias chmox="chmod -x"   # Remove executable
-alias tree="eza --tree"
-alias treel="eza --tree --long"
+alias rm="rm -i -v"  # 删除前确认并显示过程
+alias mv="mv -v"  # 移动并显示过程
+alias cp="cp -v"  # 复制并显示过程
+alias chmox="chmod -x"  # 去掉文件可执行权限(chmod -x)
+alias tree="eza --tree"  # 用 eza 显示目录树
+alias treel="eza --tree --long"  # 用 eza 显示详细目录树
 
 # Enhanced listing (eza)
 if command -v eza >/dev/null 2>&1; then
-  alias ls="eza --icons=auto"
-  alias ll="eza --icons=auto -lh"
-  alias la="eza --icons=auto -lah"
+  alias ls="eza --icons=auto"  # 列目录(eza 带图标)
+  alias ll="eza --icons=auto -lh"  # 详细列表(含大小)
+  alias la="eza --icons=auto -lah"  # 详细列表(含隐藏文件)
 else
-  alias ls="ls --color=auto"
-  alias ll="ls -lh"
-  alias la="ls -lah"
+  alias ls="ls --color=auto"  # 列目录(eza 带图标)
+  alias ll="ls -lh"  # 详细列表(含大小)
+  alias la="ls -lah"  # 详细列表(含隐藏文件)
 fi
 
 # Yazi (File Manager)
-function ya() {
+function ya() {  # 打开 yazi 文件管理器,退出后 cd 到最后所在目录
 	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
 	yazi "$@" --cwd-file="$tmp"
 	if cwd="$(cat -- "$tmp")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
@@ -176,9 +222,9 @@ function ya() {
 
 # Zoxide
 if command -v zoxide >/dev/null 2>&1; then
-  alias zz='cd "$(zoxide query -i)"'
+  alias zz='cd "$(zoxide query -i)"'  # 用 zoxide 交互式选择并跳转目录
 else
-  alias zz='cd'
+  alias zz='cd'  # 用 zoxide 交互式选择并跳转目录
 fi
 
 
@@ -187,7 +233,7 @@ fi
 # =============================================================================
 
 
-function pem() {
+function pem() {  # 把 SSH 私钥转换/重新生成为 PEM 格式
     echo "Input ssh.key path to regenerate key file:"
     autoload -Uz compinit; compinit
     zmodload zsh/zle
@@ -202,9 +248,9 @@ function pem() {
 # Network & Connectivity (cross-platform)
 # =============================================================================
 
-alias hosts="sudo vi /etc/hosts"
-alias ip="dig +short myip.opendns.com @resolver1.opendns.com"
-alias urlencode='python3 -c "import sys, urllib as ul; print(ul.quote_plus(sys.argv[1]));"'
+alias hosts="sudo vi /etc/hosts"  # 用 sudo 编辑 /etc/hosts
+alias ip="dig +short myip.opendns.com @resolver1.opendns.com"  # 查询本机公网 IP
+alias urlencode='python3 -c "import sys, urllib as ul; print(ul.quote_plus(sys.argv[1]));"'  # 对字符串做 URL 编码
 
 
 # =============================================================================
@@ -223,7 +269,7 @@ alias urlencode='python3 -c "import sys, urllib as ul; print(ul.quote_plus(sys.a
 # Interactive Utilities
 # =============================================================================
 unalias size 2>/dev/null
-size() {
+size() {  # 按大小排序显示目录下各项占用
     # Default to current directory if no path is provided
     local target_path="${1:-.}"
 
@@ -237,7 +283,7 @@ size() {
 }
 
 # fsize with fzf and zoxide
-function fsize() {
+function fsize() {  # 用 fzf 选择常用目录并查看各项占用
     local selected_path
 
     if command -v zoxide >/dev/null 2>&1; then
@@ -253,7 +299,7 @@ function fsize() {
 }
 
 # Safe top function for btop
-function top() {
+function top() {  # 优先使用 btop 代替 top
     if command -v btop >/dev/null 2>&1; then
         btop
     else
@@ -266,10 +312,10 @@ function top() {
 # Miscellaneous
 # =============================================================================
 
-alias week='date +%V'
-alias map="xargs -n1"
+alias week='date +%V'  # 显示当前是第几周
+alias map="xargs -n1"  # 把输入的每个词作为参数逐个执行(xargs -n1)
 
-function t() {
+function t() {  # tmux 会话选择器/创建器
     # No arguments: interactive session picker
     if [ $# -eq 0 ]; then
         local sessions
@@ -335,7 +381,7 @@ function t() {
 }
 
 # herdr session picker — mirrors t(): no-arg = pick/attach, args pass through
-function h() {
+function h() {  # herdr 会话选择器(参数直接传给 herdr)
     # Not interactive or no herdr: pass through (e.g. `h --help`)
     if [ $# -gt 0 ]; then
         command herdr "$@"
@@ -539,14 +585,14 @@ if (( ZSH_HAS_TTY )); then
 fi
 
 # --- Lazy load tmuxinator ---
-function tmuxinator mux {
+function tmuxinator mux {  # 懒加载 tmuxinator
     unfunction tmuxinator mux
     [ -f "$HOME/.config/tmuxinator/tmuxinator.zsh" ] && source "$HOME/.config/tmuxinator/tmuxinator.zsh"
     $0 "$@"
 }
 
 # Custom cd function
-cd() {
+cd() {  # 不带参数时用 zoxide 交互选择,否则正常 cd
   if [ $# -eq 0 ]; then
     zz
   else

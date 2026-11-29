@@ -47,7 +47,7 @@ function _apply_custom_bindkeys() {
     unset _keymap
 }
 
-function zvm_after_lazy_keybindings() {
+function zvm_after_lazy_keybindings() {  # vi-mode 懒加载键位后的钩子(重新应用自定义键位)
     if (( ${+widgets[fzf-history-widget]} )); then
         zvm_bindkey viins '^R' fzf-history-widget
     fi

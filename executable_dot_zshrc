@@ -172,7 +172,7 @@ function _init_starship_prompt() {
     typeset -g _STARSHIP_PROMPT_READY=1
 }
 
-function zvm_after_init() {
+function zvm_after_init() {  # vi-mode 插件初始化后的钩子
     _run_post_zvm_hooks
 }
 
