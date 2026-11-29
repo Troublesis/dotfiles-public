@@ -24,6 +24,10 @@ alias czu="chezmoi update"
 alias czp="chezmoi git push"
 alias czr="chezmoi re-add"
 
+# bitwarden: unlock and hand the session to Hermes (bwl = lock and clean up)
+alias bwu='(umask 077; bw unlock --raw > ~/.hermes/cache/scratch/bw_session) && echo "bw unlocked for Hermes"'
+alias bwl='bw lock; rm -f ~/.hermes/cache/scratch/bw_session'
+
 # aic2 wrapper
 ac() {
   command aic2 "$@"
