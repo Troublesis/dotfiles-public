@@ -119,6 +119,8 @@ keymap = [
 	{ on = [ ",", "N" ], run = "sort natural --reverse --dir-first",      desc = "Sort naturally (reverse)" },
 	{ on = [ ",", "s" ], run = "sort size --dir-first",                   desc = "Sort by size" },
 	{ on = [ ",", "S" ], run = "sort size --reverse --dir-first",         desc = "Sort by size (reverse)" },
+	{ on = [ ",", "z" ], run = [ "linemode size", "sort size --reverse --dir-first=no" ], desc = "Show sizes: folders + files, largest first" },
+	{ on = [ ",", "Z" ], run = [ "linemode none", "sort alphabetical --reverse=no --dir-first" ],  desc = "Hide sizes: back to default sort" },
 
 	# Tabs
 	{ on = [ "t" ], run = "tab_create --current", desc = "Create a new tab using the current path" },
