@@ -3,6 +3,7 @@ README.md
 AGENTS.md
 LICENSE
 tools/
+hermes-skills/
 setup.sh
 setup.ps1
 bootstrap.sh

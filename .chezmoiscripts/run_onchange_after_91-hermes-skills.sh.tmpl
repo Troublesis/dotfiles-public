@@ -1,0 +1,15 @@
+{{- if ne .chezmoi.os "windows" -}}
+#!/usr/bin/env bash
+# Sync skills from <source>/hermes-skills into Hermes' skills dir ($HERMES_HOME, default ~/.hermes).
+# Copies files in place: never deletes other skills, never replaces a ~/.hermes symlink, and
+# re-runs only when the skill files in the repo change (run_onchange). Skips if Hermes is absent.
+# skills hash: {{ output "sh" "-c" (printf "cd '%s' && find hermes-skills -type f | sort | xargs cat | sha256sum" .chezmoi.sourceDir) | trim }}
+set -euo pipefail
+src="{{ .chezmoi.sourceDir }}/hermes-skills"
+home="${HERMES_HOME:-$HOME/.hermes}"
+[[ -d "$src" ]] || exit 0
+[[ -d "$home" ]] || { echo "hermes-skills: $home not found (Hermes not installed) - skipped" >&2; exit 0; }
+mkdir -p "$home/skills"
+cp -R -p "$src/." "$home/skills/"
+echo "hermes-skills: synced $src -> $home/skills"
+{{- end -}}
